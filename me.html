@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#050507">
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1" name="viewport" />
+    <title>SkillClash - Me (Premium)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+    
+    <!-- OneSignal SDK -->
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+    <script>
+        window.OneSignalDeferred = window.OneSignalDeferred || [];
+        OneSignalDeferred.push(async function(OneSignal) {
+            await OneSignal.init({
+                appId: "ca5b0348-4786-446b-b611-437288a0433f", // Aapka App ID
+            });
+        });
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #050507;
+            color: #FFFFFF;
+            overflow-x: hidden;
+        }
+
+        /* Premium Glassmorphism */
+        .glass-card {
+            background: rgba(20, 20, 30, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .menu-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+        
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(5px);
+            border-color: rgba(138, 100, 255, 0.3);
+        }
+
+        .neon-border {
+            position: relative;
+        }
+
+        .neon-border::before {
+            content: '';
+            position: absolute;
+            inset: -1px;
+            border-radius: inherit;
+            padding: 1px;
+            background: linear-gradient(135deg, rgba(138, 100, 255, 0.5), rgba(0, 0, 0, 0), rgba(32, 201, 151, 0.5));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col pb-24 relative">
+
+    <!-- Ambient Background Glows -->
+    <div class="fixed top-[-10%] right-[-10%] w-80 h-80 bg-[#8A64FF] rounded-full mix-blend-screen filter blur-[150px] opacity-20 pointer-events-none z-0"></div>
+    <div class="fixed bottom-[20%] left-[-10%] w-80 h-80 bg-[#20C997] rounded-full mix-blend-screen filter blur-[150px] opacity-10 pointer-events-none z-0"></div>
+
+    <main class="flex-grow max-w-md mx-auto w-full pt-8 px-5 relative z-10">
+        
+        <!-- Profile Header -->
+        <div class="flex flex-col items-center pt-2 mb-6">
+            <div class="w-24 h-24 rounded-full p-1 bg-gradient-to-tr from-[#8A64FF] to-[#20C997] shadow-[0_0_20px_rgba(138,100,255,0.4)] mb-3">
+                <div class="w-full h-full rounded-full border-4 border-[#050507] overflow-hidden bg-gray-800">
+                    <img src="https://i.ibb.co/LDttth5k/knmb.png" alt="Profile" class="w-full h-full object-cover">
+                </div>
+            </div>
+            <p class="text-center font-black text-2xl tracking-wide drop-shadow-md" id="usernameDisplay">Loading...</p>
+            <p class="text-[10px] text-[#8A64FF] font-bold tracking-widest uppercase mt-1">Pro Player</p>
+        </div>
+
+        <!-- Stats Section -->
+        <section class="glass-card neon-border rounded-[20px] py-5 px-4 flex justify-between text-center mb-6">
+            <div class="flex-1">
+                <p class="font-black text-2xl text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]" id="matchesPlayedCount">0</p>
+                <p class="text-[10px] font-semibold tracking-wider mt-1 text-gray-400 uppercase">Matches</p>
+            </div>
+            <div class="w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent"></div>
+            <div class="flex-1">
+                <p class="font-black text-2xl text-[#FF4757] drop-shadow-[0_0_8px_rgba(255,71,87,0.3)]" id="totalKillsCount">0</p>
+                <p class="text-[10px] font-semibold tracking-wider mt-1 text-gray-400 uppercase">Kills</p>
+            </div>
+            <div class="w-[1px] bg-gradient-to-b from-transparent via-white/20 to-transparent"></div>
+            <div class="flex-1">
+                <p class="font-black text-2xl text-[#FFD700] flex items-center justify-center gap-1 drop-shadow-[0_0_8px_rgba(255,215,0,0.3)]" id="totalWinningsAmount">
+                    <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" alt="coin" class="w-4 h-4"> 0
+                </p>
+                <p class="text-[10px] font-semibold tracking-wider mt-1 text-gray-400 uppercase">Winnings</p>
+            </div>
+        </section>
+
+        <!-- Master Notification Toggle (UPDATED) -->
+        <div class="mb-2 px-1">
+            <h3 class="text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 text-[11px] font-black tracking-widest uppercase mb-3">Notification Settings</h3>
+        </div>
+        <section class="glass-card rounded-[16px] p-4 mb-6 flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-[#8A64FF]/20 flex items-center justify-center border border-[#8A64FF]/30">
+                    <i id="notifIcon" class="fas fa-bell text-[#8A64FF] text-xs"></i>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-sm font-semibold text-gray-200">Push Notifications</span>
+                    <span id="notifStatusText" class="text-[10px] text-gray-500">Checking status...</span>
+                </div>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="notifMasterToggle" class="sr-only peer" onchange="toggleNotification(this.checked)">
+                <div class="w-9 h-5 bg-gray-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#20C997]"></div>
+            </label>
+        </section>
+
+        <!-- Menu Links -->
+        <div class="mb-2 px-1">
+            <h3 class="text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400 text-[11px] font-black tracking-widest uppercase mb-3">General Menu</h3>
+        </div>
+        <section class="space-y-2.5">
+            <a href="profile.html" class="menu-item rounded-xl flex items-center justify-between px-4 py-3.5">
+                <div class="flex items-center gap-3.5 text-sm font-semibold text-gray-200">
+                    <i class="fas fa-user text-blue-400 w-5 text-center text-lg"></i> My Profile
+                </div>
+                <i class="fas fa-chevron-right text-gray-500 text-xs"></i>
+            </a>
+            
+            <a href="wallet.html" class="menu-item rounded-xl flex items-center justify-between px-4 py-3.5">
+                <div class="flex items-center gap-3.5 text-sm font-semibold text-gray-200">
+                    <i class="fas fa-wallet text-green-400 w-5 text-center text-lg"></i> My Wallet
+                </div>
+                <i class="fas fa-chevron-right text-gray-500 text-xs"></i>
+            </a>
+
+            <button onclick="showMyMatches()" class="w-full menu-item rounded-xl flex items-center justify-between px-4 py-3.5">
+                <div class="flex items-center gap-3.5 text-sm font-semibold text-gray-200">
+                    <i class="fas fa-gamepad text-purple-400 w-5 text-center text-lg"></i> My Matches
+                </div>
+                <i class="fas fa-chevron-right text-gray-500 text-xs"></i>
+            </button>
+
+            <a href="leaderboard.html" class="menu-item rounded-xl flex items-center justify-between px-4 py-3.5">
+                <div class="flex items-center gap-3.5 text-sm font-semibold text-gray-200">
+                    <i class="fas fa-chart-bar text-orange-400 w-5 text-center text-lg"></i> Leaderboard
+                </div>
+                <i class="fas fa-chevron-right text-gray-500 text-xs"></i>
+            </a>
+
+            <a href="support.html" class="menu-item rounded-xl flex items-center justify-between px-4 py-3.5">
+                <div class="flex items-center gap-3.5 text-sm font-semibold text-gray-200">
+                    <i class="fas fa-headphones text-red-400 w-5 text-center text-lg"></i> Customer Support
+                </div>
+                <i class="fas fa-chevron-right text-gray-500 text-xs"></i>
+            </a>
+
+            <!-- Admin Button -->
+            <a href="admin.html" id="adminPanelBtn" class="bg-gradient-to-r from-red-600/20 to-red-900/20 border border-red-500/30 rounded-xl items-center justify-between px-4 py-3.5 hidden hover:bg-red-900/40 transition">
+                <div class="flex items-center gap-3.5 text-sm font-bold text-red-400">
+                    <i class="fas fa-user-shield w-5 text-center text-lg"></i> Admin Panel
+                </div>
+                <i class="fas fa-chevron-right text-red-500/50 text-xs"></i>
+            </a>
+
+            <!-- Logout Button -->
+            <button id="logoutBtn" class="w-full bg-[#12121A] border border-white/5 rounded-xl flex items-center justify-between px-4 py-3.5 hover:bg-red-500/10 hover:border-red-500/30 transition mt-6 group">
+                <div class="flex items-center gap-3.5 text-sm font-semibold text-gray-400 group-hover:text-red-400 transition">
+                    <i class="fas fa-power-off w-5 text-center text-lg"></i> Logout
+                </div>
+            </button>
+        </section>
+
+        <p class="text-center text-gray-600 font-bold text-[10px] tracking-widest uppercase mt-8 mb-4">Version 1.0.0</p>
+    </main>
+
+    <!-- Premium Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 w-full bg-[#050507]/95 backdrop-blur-xl text-white flex justify-around items-center py-3 px-2 text-xs border-t border-white/5 z-50">
+        <a href="earn.html" class="flex flex-col items-center gap-1 text-gray-500 hover:text-white transition group">
+            <i class="fas fa-gift text-[20px] mb-0.5 group-hover:-translate-y-1 transition-transform"></i>
+            <span class="font-black tracking-widest text-[9px]">REWARDS</span>
+        </a>
+        <a href="play.html" class="flex flex-col items-center gap-1 text-gray-500 hover:text-white transition group relative -top-3">
+            <div class="w-14 h-14 bg-[#12121A] border border-white/10 rounded-full flex items-center justify-center group-hover:border-[#8A64FF]/50 transition shadow-lg">
+                <i class="fas fa-gamepad text-2xl text-gray-400 group-hover:text-[#8A64FF] transition"></i>
+            </div>
+            <span class="font-black tracking-widest text-[10px] mt-1">PLAY</span>
+        </a>
+        <a href="me.html" class="flex flex-col items-center gap-1 text-[#20C997]">
+            <i class="far fa-user text-[20px] mb-0.5 drop-shadow-[0_0_10px_rgba(32,201,151,0.6)]"></i>
+            <span class="font-black tracking-widest text-[9px]">PROFILE</span>
+        </a>
+    </nav>
+
+    <!-- Firebase & Logic Scripts -->
+    <script type="module" src="firebase.js"></script>
+    <script src="app.js"></script>
+    <script type="module">
+        import { auth, db, ref, get, signOut, onAuthStateChanged } from './firebase.js';
+
+        // Real-time UI Sync with OneSignal State
+        function syncNotificationUI() {
+            window.OneSignalDeferred.push(function(OneSignal) {
+                const isSubscribed = OneSignal.User.PushSubscription.optedIn;
+                const toggle = document.getElementById('notifMasterToggle');
+                const statusText = document.getElementById('notifStatusText');
+                const notifIcon = document.getElementById('notifIcon');
+
+                if (toggle) toggle.checked = isSubscribed;
+                
+                if (statusText) {
+                    statusText.textContent = isSubscribed ? "Enabled (All Alerts)" : "Disabled";
+                    statusText.className = isSubscribed ? "text-[10px] text-[#20C997] font-semibold" : "text-[10px] text-gray-500";
+                }
+
+                if (notifIcon) {
+                    notifIcon.className = isSubscribed ? "fas fa-bell text-[#20C997] text-xs animate-pulse" : "fas fa-bell-slash text-gray-500 text-xs";
+                }
+            });
+        }
+
+        // Global function to trigger On/Off
+        window.toggleNotification = function(isChecked) {
+            window.OneSignalDeferred.push(async function(OneSignal) {
+                if (isChecked) {
+                    await OneSignal.Slidedown.promptPush();
+                } else {
+                    await OneSignal.User.PushSubscription.optOut();
+                }
+                syncNotificationUI();
+            });
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = "index.html";
+                return;
+            }
+            
+            const userRef = ref(db, 'users/' + user.uid);
+            get(userRef).then((snapshot) => {
+                if (snapshot.exists()) {
+                    const userData = snapshot.val();
+                    document.getElementById('usernameDisplay').textContent = userData.username || 'Player';
+                    
+                    // Stats
+                    document.getElementById('matchesPlayedCount').textContent = userData.matchesJoined || 0;
+                    document.getElementById('totalKillsCount').textContent = userData.totalKills || 0;
+                    document.getElementById('totalWinningsAmount').innerHTML = `<img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" alt="coin" class="w-4 h-4"> ${userData.totalWinnings || 0}`;
+
+                    // Admin Check
+                    const adminEmails = ['admin@example.com', 'botzesports1@gmail.com']; 
+                    if (adminEmails.includes(userData.email) || userData.isAdmin) {
+                        document.getElementById('adminPanelBtn').classList.remove('hidden');
+                        document.getElementById('adminPanelBtn').classList.add('flex');
+                    }
+                }
+            });
+
+            // OneSignal State Initialization & Listener
+            window.OneSignalDeferred.push(function(OneSignal) {
+                syncNotificationUI();
+                
+                // Agar user directly browser details ya prompt se status badle toh UI sync ho jaye
+                OneSignal.User.PushSubscription.addEventListener("change", syncNotificationUI);
+            });
+        });
+
+        // My Matches Logic
+        window.showMyMatches = function() {
+            localStorage.setItem('myContestFilter', 'all');
+            localStorage.setItem('showOnly MyMatches', 'true');
+            localStorage.setItem('categoryTitle', 'My Matches');
+            window.location.href = "matches.html";
+        };
+
+        // Logout Logic
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            if(confirm('Are you sure you want to logout?')) {
+                signOut(auth).then(() => {
+                    localStorage.clear();
+                    window.location.href = "index.html";
+                });
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Admin Ban Control</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+</head>
+<body class="bg-gray-100 p-4">
+  <div class="max-w-md mx-auto bg-white rounded-lg shadow-md p-6">
+    <div class="flex items-center space-x-3 mb-6">
+      <button onclick="window.history.back()" class="text-gray-600 text-2xl font-semibold"><i class="fas fa-arrow-left"></i></button>
+      <h1 class="text-2xl font-bold text-center text-gray-800">Admin Ban Control</h1>
+    </div>
+    
+    <div class="mb-6">
+      <label class="block text-sm font-medium mb-2 text-gray-700">Search User by Email/Username:</label>
+      <input type="text" id="adminSearchInput" class="w-full border rounded px-3 py-2 mb-3 border-gray-300 focus:outline-none" placeholder="Enter email or username">
+      <button class="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600">Search User</button>
+    </div>
+  </div>
+</body>
+</html>

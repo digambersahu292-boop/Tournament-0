@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>Join Match - M7S ESPORTS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background-color: #070d1f; color: white; }
+
+    /* Seat buttons */
+    .seat-btn { transition: all 0.18s ease; }
+    .seat-available { background: #1e2a45; color: #a0aec0; border: 1.5px solid #2d3748; }
+    .seat-available:hover { background: #2d3f60; border-color: #7c3aed; color: white; transform: scale(1.08); }
+    .seat-selected { background: linear-gradient(135deg,#7c3aed,#2563eb); color: white; border: 2px solid #a78bfa; box-shadow: 0 0 12px rgba(124,58,237,0.55); transform: scale(1.05); }
+    .seat-occupied { background: #3d1515; color: #f87171; border: 1.5px solid #7f1d1d; cursor: not-allowed; opacity: 0.7; }
+
+    /* Full-screen seat overlay */
+    #seatOverlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: #070d1f;
+      transform: translateY(100%);
+      transition: transform 0.38s cubic-bezier(0.32,0.72,0,1);
+      display: flex; flex-direction: column;
+    }
+    #seatOverlay.open { transform: translateY(0); }
+
+    /* Scrollbar */
+    #seatScrollArea::-webkit-scrollbar { width: 3px; }
+    #seatScrollArea::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+
+    /* Gradient text */
+    .grad-text { background: linear-gradient(135deg,#a855f7,#3b82f6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+    /* Input */
+    .name-input {
+      width: 100%;
+      background: #111827;
+      border: 1.5px solid #374151;
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: white;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .name-input:focus { border-color: #7c3aed; }
+    .name-input::placeholder { color: #4b5563; }
+
+    @keyframes toastIn {
+      from { transform:translateY(120%) translateX(-50%); opacity:0; }
+      to   { transform:translateY(0) translateX(-50%); opacity:1; }
+    }
+    .toast-anim { animation: toastIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+<div id="mainPage" class="min-h-screen flex flex-col">
+  <header class="sticky top-0 z-30 bg-[#0f1629]/96 backdrop-blur-md border-b border-white/5 px-4 py-3 flex items-center gap-3">
+    <button id="topBackBtn" class="w-9 h-9 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 transition">
+      <i class="fas fa-chevron-left text-sm"></i>
+    </button>
+    <i class="fas fa-gamepad text-purple-400"></i>
+    <h1 class="font-black text-lg grad-text">Join Match</h1>
+  </header>
+
+  <div class="flex-1 px-4 pt-5 pb-32 space-y-4 max-w-lg mx-auto w-full">
+    <div class="bg-[#0f1629] border border-white/8 rounded-2xl overflow-hidden">
+      <div id="matchBanner" class="relative h-32 bg-gray-900">
+        <img id="bannerImg" src="" alt="" class="w-full h-full object-cover opacity-80">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+        <div class="absolute bottom-3 left-4">
+          <p class="font-black text-base text-white" id="matchTitleDisplay">-</p>
+          <p class="text-xs text-gray-400 mt-0.5" id="matchTimeDisplay">-</p>
+        </div>
+        <div class="absolute top-3 right-3">
+          <span id="matchModeBadge" class="bg-purple-600/80 text-white text-xs font-black px-3 py-1 rounded-full tracking-widest"></span>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 divide-x divide-white/5 border-t border-white/5">
+        <div class="py-3 text-center">
+          <p class="text-purple-400/60 font-bold uppercase tracking-wider mb-1" style="font-size:8px">Entry Fee</p>
+          <p class="text-xs font-black text-white flex items-center justify-center gap-1">
+            <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-3 h-3 entry-coin" alt="">
+            <span id="entryFeeDisplay" class="text-emerald-400">FREE</span>
+          </p>
+        </div>
+        <div class="py-3 text-center">
+          <p class="text-purple-400/60 font-bold uppercase tracking-wider mb-1" style="font-size:8px">Slots</p>
+          <p class="text-xs font-black text-white" id="totalSlotsDisplay">-</p>
+        </div>
+        <div class="py-3 text-center">
+          <p class="text-purple-400/60 font-bold uppercase tracking-wider mb-1" style="font-size:8px">Map</p>
+          <p class="text-xs font-black text-white" id="mapDisplay">-</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="perKillSection" class="hidden bg-[#0f1629] border border-purple-500/30 rounded-2xl p-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fas fa-crosshairs text-purple-400 text-lg"></i>
+          <div>
+            <p class="text-xs font-bold text-purple-300 tracking-widest">Per Kill Reward</p>
+            <p class="text-xs text-gray-400 mt-0.5">Extra coins for each elimination</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 text-yellow-400 font-black text-lg">
+          <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-5 h-5" alt="">
+          <span id="perKillAmount">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[#0f1629] border border-white/8 rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-gray-400 text-sm">Your Balance</span>
+        <span class="font-black flex items-center gap-1 text-emerald-400 text-sm">
+          <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-4 h-4" alt="">
+          <span id="currentBalance">0</span>
+        </span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-gray-400 text-sm">Selected Seats</span>
+        <span class="font-bold text-white text-sm"><span id="selectedSeatsCount">0</span> / <span id="maxSeatsAllowed">1</span></span>
+      </div>
+      <div class="border-t border-white/5 pt-3 flex items-center justify-between">
+        <span class="text-gray-200 font-semibold text-sm">Total Payable</span>
+        <span class="font-black text-lg flex items-center gap-1 text-yellow-400">
+          <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-5 h-5" alt="">
+          <span id="payableAmount">0</span>
+        </span>
+      </div>
+    </div>
+
+    <button id="openSeatOverlayBtn" class="w-full bg-[#0f1629] border-2 border-purple-500/40 hover:border-purple-500 rounded-2xl py-4 flex items-center justify-between px-5 transition group">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-purple-600/20 rounded-xl flex items-center justify-center">
+          <i class="fas fa-th text-purple-400"></i>
+        </div>
+        <div class="text-left">
+          <p class="font-black text-white text-sm">Select Your Seat</p>
+          <p id="seatBtnSubtitle" class="text-xs text-gray-500 mt-0.5">Tap to choose position</p>
+        </div>
+      </div>
+      <i class="fas fa-chevron-right text-purple-400 group-hover:translate-x-1 transition"></i>
+    </button>
+
+    <div id="playerDetailsSection" class="hidden">
+      <div class="bg-[#0f1629] border border-white/8 rounded-2xl overflow-hidden">
+        <div class="bg-gradient-to-r from-purple-900/60 to-blue-900/60 border-b border-purple-500/20 px-4 py-3 flex items-center gap-2">
+          <i class="fas fa-user-circle text-purple-400"></i>
+          <span class="font-black text-sm text-white tracking-wide">Player Details</span>
+        </div>
+        <div id="playerInputsContainer" class="p-4 space-y-4"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fixed bottom-0 left-0 right-0 bg-[#070d1f]/95 backdrop-blur-md border-t border-white/5 p-4 z-40">
+    <div class="max-w-lg mx-auto flex gap-3">
+      <button id="bottomCancelBtn" class="flex-1 bg-white/5 border border-white/10 hover:bg-white/10 text-white font-bold py-4 rounded-2xl transition text-sm tracking-wide">
+        <i class="fas fa-times mr-1"></i> CANCEL
+      </button>
+      <button id="joinBtn" class="flex-2 w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-black py-4 rounded-2xl transition shadow-xl shadow-purple-500/30 disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none text-sm tracking-widest flex-1" disabled>
+        <i class="fas fa-gamepad mr-2"></i>PAY &amp; JOIN
+      </button>
+    </div>
+  </div>
+</div>
+
+<div id="seatOverlay">
+  <div class="flex-shrink-0 bg-[#0c1330] border-b border-purple-500/20 px-4 py-3 flex items-center gap-3">
+    <button id="closeSeatOverlayBtn" class="w-9 h-9 flex items-center justify-center rounded-xl bg-white/5 hover:bg-white/10 transition">
+      <i class="fas fa-chevron-left text-sm"></i>
+    </button>
+    <div class="flex-1">
+      <p class="font-black text-white text-base leading-tight">Select Position</p>
+      <p id="overlayModeLabel" class="text-xs text-purple-400 mt-0.5"></p>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-gray-500">Selected</p>
+      <p class="font-black text-white text-sm"><span id="overlaySelectedCount">0</span> / <span id="overlayMaxAllowed">1</span></p>
+    </div>
+  </div>
+
+  <div class="flex-shrink-0 flex justify-center gap-5 py-2.5 bg-[#0a1020] border-b border-white/5 text-xs">
+    <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 bg-emerald-500 rounded-full"></div><span class="text-gray-400">Available</span></div>
+    <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 rounded-full" style="background:linear-gradient(135deg,#7c3aed,#2563eb);"></div><span class="text-gray-400">Selected</span></div>
+    <div class="flex items-center gap-1.5"><div class="w-2.5 h-2.5 bg-red-600 rounded-full"></div><span class="text-gray-400">Occupied</span></div>
+  </div>
+
+  <div id="seatScrollArea" class="flex-1 overflow-y-auto pb-24">
+    <div class="p-6 max-w-2xl mx-auto">
+      <div id="seatGridContainer"></div>
+    </div>
+  </div>
+
+  <div class="absolute bottom-0 left-0 right-0 bg-[#0a1020]/95 backdrop-blur-md p-4 border-t border-white/5">
+    <button id="overlayConfirmBtn" class="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-black py-4 rounded-xl transition shadow-lg text-sm tracking-widest shadow-purple-500/20">
+      CONFIRM SEATS
+    </button>
+  </div>
+</div>
+
+<div id="toastMsg" class="hidden"><span></span></div>
+
+<script type="module">
+import { auth, db } from './firebase.js';
+import { ref, get, update, set, push } from 'https://www.gstatic.com/firebasejs/10.4.0/firebase-database.js';
+import { onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js';
+
+let currentUser = null;
+let userData = null;
+let matchData = null;
+let categoryTitle = '';
+let selectedSeats = [];
+let occupiedSeats = {};
+let teamSize = 1;
+let isFree = false;
+let entryFee = 0;
+
+onAuthStateChanged(auth, (user) => {
+  if (!user) { setTimeout(() => { window.location.href = 'index.html'; }, 1000); return; }
+  currentUser = user;
+  initMatchData();
+});
+
+function initMatchData() {
+  try { matchData = JSON.parse(localStorage.getItem('joinMatchData') || '{}'); } catch (e) { matchData = {}; }
+  if (!matchData || !matchData.matchTitle) { window.location.replace('matches.html'); return; }
+
+  categoryTitle = localStorage.getItem('selectedCategory') || '';
+  const matchTypeStr = (matchData.matchType || '').toLowerCase();
+  teamSize = matchTypeStr.includes('squad') ? 4 : (matchTypeStr.includes('duo') ? 2 : 1);
+  
+  isFree = matchData.entryFee === 0 || matchData.entryFee === '0' || !matchData.entryFee;
+  entryFee = parseInt(matchData.entryFee || 0);
+
+  const maxSeatsEl = document.getElementById('maxSeatsAllowed');
+  if (maxSeatsEl) maxSeatsEl.textContent = teamSize;
+
+  loadUserData();
+  displayMatchInfo();
+  loadSeats();
+  setupEventListeners();
+}
+
+function loadUserData() {
+  const userRef = ref(db, `users/${currentUser.uid}`);
+  get(userRef).then((snap) => {
+    if (snap.exists()) { userData = snap.val(); updateBalanceDisplay(); }
+  });
+}
+
+function displayMatchInfo() {
+  document.getElementById('matchTitleDisplay').textContent = matchData.matchTitle || '-';
+  document.getElementById('matchTimeDisplay').textContent = matchData.matchTime || '-';
+  document.getElementById('matchModeBadge').textContent = (matchData.matchType || 'Solo').toUpperCase();
+  document.getElementById('bannerImg').src = matchData.bannerUrl || 'https://via.placeholder.com/400x200';
+  document.getElementById('mapDisplay').textContent = matchData.map || 'Erangel';
+  document.getElementById('totalSlotsDisplay').textContent = matchData.totalSlots || '20';
+
+  if (isFree) {
+    document.querySelectorAll('.entry-coin').forEach(el => el.classList.add('hidden'));
+    document.getElementById('entryFeeDisplay').textContent = 'FREE';
+    document.getElementById('entryFeeDisplay').className = 'text-emerald-400';
+  } else {
+    document.querySelectorAll('.entry-coin').forEach(el => el.classList.remove('hidden'));
+    document.getElementById('entryFeeDisplay').textContent = entryFee;
+  }
+}
+
+async function loadSeats() {
+  const seatsRef = ref(db, `joinedMembers/${categoryTitle}/${matchData.matchTitle}`);
+  try {
+    const snap = await get(seatsRef);
+    occupiedSeats = {};
+    if (snap.exists()) {
+      const data = snap.val();
+      for (const key in data) {
+        const slotNum = parseInt(key.replace('slot_', ''));
+        occupiedSeats[slotNum] = true;
+      }
+    }
+    renderSeats();
+  } catch (error) { console.error(error); }
+}
+
+function renderSeats() {
+  const totalSlots = parseInt(matchData.totalSlots || 20);
+  const containerEl = document.getElementById('seatGridContainer');
+  if (!containerEl) return;
+
+  const numTeams = Math.ceil(totalSlots / teamSize);
+  let html = '';
+
+  for (let t = 1; t <= numTeams; t++) {
+    html += `<div class="mb-5 bg-[#111827] p-4 rounded-xl border border-white/5 shadow-md">`;
+    if (teamSize > 1) {
+      html += `<p class="text-purple-400 font-bold text-xs mb-3 tracking-widest uppercase">Team ${t}</p>`;
+    }
+    html += `<div class="flex flex-wrap gap-2.5">`;
+
+    for (let p = 1; p <= teamSize; p++) {
+      let seatNum = (t - 1) * teamSize + p;
+      if (seatNum > totalSlots) break;
+
+      const isOccupied = occupiedSeats[seatNum];
+      const isSelected = selectedSeats.includes(seatNum);
+      const btnClass = isOccupied ? 'seat-occupied' : isSelected ? 'seat-selected' : 'seat-available';
+      const disabled = isOccupied ? 'disabled' : '';
+
+      const displayNum = teamSize > 1 ? p : seatNum;
+      html += `<button id="btn_${seatNum}" class="seat-btn ${btnClass} w-11 h-11 rounded-lg font-black text-sm" onclick="window.toggleSeat(${seatNum})" ${disabled}>${displayNum}</button>`;
+    }
+    html += `</div></div>`;
+  }
+  containerEl.innerHTML = html;
+  syncOverlayState();
+}
+
+window.toggleSeat = function(num) {
+  if (occupiedSeats[num]) return;
+
+  if (selectedSeats.includes(num)) {
+    selectedSeats = selectedSeats.filter(s => s !== num);
+  } else {
+    if (selectedSeats.length >= teamSize) {
+      showToast(`Only ${teamSize} seat(s) allowed for ${matchData.matchType}!`, 'red');
+      return;
+    }
+    selectedSeats.push(num);
+  }
+  renderSeats();
+  updateMainPage();
+};
+
+function updateMainPage() {
+  const count = selectedSeats.length;
+  document.getElementById('selectedSeatsCount').textContent = count;
+  document.getElementById('payableAmount').textContent = isFree ? 0 : count * entryFee;
+  document.getElementById('joinBtn').disabled = count === 0;
+
+  const subtitleEl = document.getElementById('seatBtnSubtitle');
+  const detailsSection = document.getElementById('playerDetailsSection');
+
+  if (count === 0) {
+    subtitleEl.textContent = 'Tap to choose position';
+    detailsSection.classList.add('hidden');
+    return;
+  }
+
+  const sorted = [...selectedSeats].sort((a, b) => a - b);
+  subtitleEl.textContent = 'Seats: ' + sorted.join(', ');
+  buildPlayerInputs(sorted);
+  detailsSection.classList.remove('hidden');
+}
+
+function buildPlayerInputs(sortedSeats) {
+  const container = document.getElementById('playerInputsContainer');
+  let html = '';
+  sortedSeats.forEach((slotNum) => {
+    const teamNum = Math.ceil(slotNum / teamSize);
+    const posLabel = teamSize === 1 ? `Seat ${slotNum}` : `Team ${teamNum} — Player ${slotNum - (teamNum - 1) * teamSize}`;
+    html += `
+      <div>
+        <label class="block text-xs font-bold text-purple-300 mb-2 tracking-wide uppercase">
+          <i class="fas fa-user mr-1"></i>${posLabel}
+        </label>
+        <input type="text" id="gameName_${slotNum}" class="name-input" placeholder="Enter In-Game Name" autocomplete="off" maxlength="30">
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+}
+
+function syncOverlayState() {
+  document.getElementById('overlaySelectedCount').textContent = selectedSeats.length;
+  document.getElementById('overlayMaxAllowed').textContent = teamSize;
+  const sorted = [...selectedSeats].sort((a, b) => a - b);
+  document.getElementById('overlayModeLabel').textContent = sorted.length > 0 ? `Selected: ${sorted.join(', ')}` : 'Choose your position...';
+}
+
+function updateBalanceDisplay() {
+  if (!userData) return;
+  const total = parseFloat(userData.depositBalance || 0) + parseFloat(userData.winningBalance || 0);
+  document.getElementById('currentBalance').textContent = Math.floor(total);
+}
+
+function setupEventListeners() {
+  document.getElementById('topBackBtn').addEventListener('click', () => { window.location.replace('matches.html'); });
+  document.getElementById('bottomCancelBtn').addEventListener('click', () => { window.location.replace('matches.html'); });
+  document.getElementById('openSeatOverlayBtn').addEventListener('click', () => { document.getElementById('seatOverlay').classList.add('open'); });
+  document.getElementById('closeSeatOverlayBtn').addEventListener('click', () => { document.getElementById('seatOverlay').classList.remove('open'); });
+  document.getElementById('overlayConfirmBtn').addEventListener('click', () => { document.getElementById('seatOverlay').classList.remove('open'); });
+  document.getElementById('joinBtn').addEventListener('click', handleJoin);
+}
+
+async function handleJoin() {
+  const btn = document.getElementById('joinBtn');
+  const count = selectedSeats.length;
+
+  if (!count) { showToast('Please select a seat first!', 'red'); return; }
+
+  let playerNames = {};
+  for (let slot of selectedSeats) {
+    const nameInput = document.getElementById(`gameName_${slot}`);
+    const nameVal = (nameInput?.value || '').trim();
+    if (!nameVal) {
+      showToast(`Enter In-Game Name`, 'red');
+      if (nameInput) nameInput.focus();
+      return;
+    }
+    playerNames[slot] = nameVal;
+  }
+
+  const totalPayable = isFree ? 0 : count * entryFee;
+  const depositBalance = parseFloat(userData?.depositBalance || 0);
+  const winningBalance = parseFloat(userData?.winningBalance || 0);
+  const totalBalance = depositBalance + winningBalance;
+
+  if (!isFree && totalBalance < totalPayable) {
+    showToast(`Insufficient balance!`, 'red');
+    return;
+  }
+
+  try {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
+
+    for (let slot of selectedSeats) {
+      const checkRef = ref(db, `joinedMembers/${categoryTitle}/${matchData.matchTitle}/slot_${slot}`);
+      const checkSnap = await get(checkRef);
+      if (checkSnap.exists()) {
+        showToast(`Seat booked! Please reselect.`, 'red');
+        selectedSeats = []; occupiedSeats = {}; updateMainPage(); renderSeats(); await loadSeats();
+        btn.disabled = false; btn.innerHTML = '<i class="fas fa-gamepad mr-2"></i>PAY &amp; JOIN';
+        return;
+      }
+    }
+
+    if (!isFree) {
+      let newDeposit = depositBalance, newWinning = winningBalance;
+      if (depositBalance >= totalPayable) { newDeposit -= totalPayable; } else { newDeposit = 0; newWinning -= (totalPayable - depositBalance); }
+      await update(ref(db, 'users/' + currentUser.uid), { depositBalance: newDeposit, winningBalance: newWinning, matchesJoined: (parseInt(userData.matchesJoined) || 0) + count });
+    } else {
+      await update(ref(db, 'users/' + currentUser.uid), { matchesJoined: (parseInt(userData.matchesJoined) || 0) + count });
+    }
+
+    for (let slot of selectedSeats) {
+      await set(ref(db, `joinedMembers/${categoryTitle}/${matchData.matchTitle}/slot_${slot}`), {
+        userId: currentUser.uid, ingamename: playerNames[slot], username: userData?.username || 'Player',
+        teamNumber: Math.ceil(slot / teamSize), seatNumber: slot, kills: 0, winning: 0
+      });
+    }
+
+    const matchesRef = ref(db, `matches/${categoryTitle}`);
+    const mSnap = await get(matchesRef);
+    if (mSnap.exists()) {
+      for (const key in mSnap.val()) {
+        if (mSnap.val()[key].matchTitle === matchData.matchTitle) {
+          const cur = parseInt(mSnap.val()[key].currentPlayers || 0);
+          await update(ref(db, `matches/${categoryTitle}/${key}`), { currentPlayers: cur + count });
+          break;
+        }
+      }
+    }
+
+    if (!isFree && totalPayable > 0) {
+      await push(ref(db, `walletHistory/${currentUser.uid}`), {
+        type: 'match_entry', amount: -totalPayable, description: `Joined Match: ${matchData.matchTitle}`, timestamp: Date.now()
+      });
+    }
+
+    showToast('Successfully Joined! 🎮', 'green');
+    // REDIRECT FIX: DIRECT TO MATCHES.HTML (Clean URL)
+    setTimeout(() => { window.location.replace('matches.html'); }, 1200);
+
+  } catch (error) {
+    showToast('Error joining.', 'red');
+    btn.disabled = false; btn.innerHTML = '<i class="fas fa-gamepad mr-2"></i>PAY &amp; JOIN';
+  }
+}
+
+function showToast(msg, color) {
+  const el = document.getElementById('toastMsg');
+  el.querySelector('span').textContent = msg;
+  el.className = `fixed bottom-8 left-1/2 z-[200] px-5 py-3 rounded-full font-bold shadow-2xl flex items-center gap-2 text-sm toast-anim ${color === 'red' ? 'bg-red-500' : 'bg-emerald-500'} text-white`;
+  el.classList.remove('hidden');
+  setTimeout(() => el.classList.add('hidden'), 3000);
+}
+</script>
+</body>
+</html>

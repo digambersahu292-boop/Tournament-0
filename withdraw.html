@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Aventra - Withdraw</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body { background-color: #0f172a; font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .neon-glow { box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+    .input-field { background: rgba(30, 41, 59, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); color: white; transition: all 0.3s; }
+    .input-field:focus { border-color: #8b5cf6; outline: none; box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2); }
+  </style>
+</head>
+<body class="min-h-screen text-white pb-10">
+
+  <header class="flex items-center px-4 py-6">
+    <button onclick="window.location.href='wallet.html'" class="text-xl mr-4 hover:text-purple-400 transition"><i class="fas fa-arrow-left"></i></button>
+    <h1 class="font-bold text-lg tracking-wide">WITHDRAWAL</h1>
+  </header>
+
+  <main class="max-w-md mx-auto px-4">
+    <div class="glass rounded-3xl p-6 mb-6 text-center neon-glow">
+      <div class="flex justify-center mb-2">
+        <div class="bg-indigo-500/20 p-3 rounded-full"><i class="fas fa-wallet text-indigo-400 text-xl"></i></div>
+      </div>
+      <p class="text-indigo-300 text-xs uppercase tracking-widest mb-1">Available Winning Balance</p>
+      <p class="text-4xl font-black text-green-400" id="winBalanceDisplay">₹0</p>
+    </div>
+
+    <form id="withdrawForm" class="space-y-6">
+      <div class="grid grid-cols-3 gap-3">
+        <label class="cursor-pointer">
+          <input type="radio" name="method" value="upi" class="hidden peer" checked onchange="updateForm()">
+          <div class="glass peer-checked:bg-purple-600 peer-checked:border-purple-500 rounded-xl p-3 text-center transition-all border border-transparent">
+            <i class="fas fa-mobile-alt mb-1"></i><p class="text-[10px] font-bold">UPI</p>
+          </div>
+        </label>
+        <label class="cursor-pointer">
+          <input type="radio" name="method" value="bank" class="hidden peer" onchange="updateForm()">
+          <div class="glass peer-checked:bg-purple-600 peer-checked:border-purple-500 rounded-xl p-3 text-center transition-all border border-transparent">
+            <i class="fas fa-university mb-1"></i><p class="text-[10px] font-bold">BANK</p>
+          </div>
+        </label>
+        <label class="cursor-pointer">
+          <input type="radio" name="method" value="playstore" class="hidden peer" onchange="updateForm()">
+          <div class="glass peer-checked:bg-purple-600 peer-checked:border-purple-500 rounded-xl p-3 text-center transition-all border border-transparent">
+            <i class="fas fa-gift mb-1"></i><p class="text-[10px] font-bold">GIFT</p>
+          </div>
+        </label>
+      </div>
+
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <div id="standardFields">
+          <label id="inputLabel" class="text-[10px] text-gray-400 font-bold uppercase mb-2 block">UPI ID</label>
+          <input type="text" id="withdrawAccount" class="input-field w-full rounded-xl py-3 px-4 text-sm" placeholder="e.g. user@upi" required>
+        </div>
+
+        <div id="bankFields" class="hidden space-y-3">
+          <input type="text" id="bankName" class="input-field w-full rounded-xl py-3 px-4 text-sm" placeholder="Bank Name">
+          <input type="text" id="holderName" class="input-field w-full rounded-xl py-3 px-4 text-sm" placeholder="Account Holder Name">
+          <input type="text" id="ifscCode" class="input-field w-full rounded-xl py-3 px-4 text-sm" placeholder="IFSC Code">
+          <input type="number" id="accNumber" class="input-field w-full rounded-xl py-3 px-4 text-sm" placeholder="Account Number">
+        </div>
+
+        <div>
+          <label class="text-[10px] text-gray-400 font-bold uppercase mb-2 block">Amount to Withdraw</label>
+          <input type="number" id="withdrawAmount" class="input-field w-full rounded-xl py-3 px-4 text-lg font-bold" placeholder="₹ 0" required>
+          <div class="flex gap-2 mt-3">
+            <button type="button" onclick="setAmount(100)" class="text-xs bg-slate-800 px-3 py-1 rounded-full hover:bg-purple-600 transition">+₹100</button>
+            <button type="button" onclick="setAmount(500)" class="text-xs bg-slate-800 px-3 py-1 rounded-full hover:bg-purple-600 transition">+₹500</button>
+            <button type="button" onclick="setAmount(1000)" class="text-xs bg-slate-800 px-3 py-1 rounded-full hover:bg-purple-600 transition">+₹1000</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="submit" id="withdrawBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 py-4 rounded-xl font-bold hover:scale-[1.02] active:scale-[0.98] transition shadow-lg shadow-purple-500/30">WITHDRAW NOW</button>
+    </form>
+  </main>
+
+  <script type="module" src="firebase.js"></script>
+  <script type="module">
+    import { auth, db, ref, get, set, push, update, onAuthStateChanged } from './firebase.js';
+
+    let currentUser = null;
+    let currentData = null;
+    let settings = { minWithdraw: 20 }; // Default value
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        const [snap, setSnap] = await Promise.all([
+            get(ref(db, 'users/' + user.uid)),
+            get(ref(db, 'settings'))
+        ]);
+        
+        if (snap.exists()) {
+            currentData = snap.val();
+            document.getElementById('winBalanceDisplay').textContent = '₹' + Math.floor(currentData.winningBalance || 0);
+        }
+        if (setSnap.exists()) {
+            settings = setSnap.val();
+        }
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+
+    window.updateForm = function() {
+      const method = document.querySelector('input[name="method"]:checked').value;
+      const stdFields = document.getElementById('standardFields');
+      const bankFields = document.getElementById('bankFields');
+      const label = document.getElementById('inputLabel');
+      const input = document.getElementById('withdrawAccount');
+
+      if (method === 'bank') {
+        stdFields.classList.add('hidden');
+        bankFields.classList.remove('hidden');
+      } else {
+        stdFields.classList.remove('hidden');
+        bankFields.classList.add('hidden');
+        label.textContent = method === 'upi' ? 'UPI ID' : 'Email Address';
+        input.placeholder = method === 'upi' ? 'e.g. user@upi' : 'user@example.com';
+      }
+    };
+
+    window.setAmount = (val) => { document.getElementById('withdrawAmount').value = val; };
+
+    document.getElementById('withdrawForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('withdrawBtn');
+      const method = document.querySelector('input[name="method"]:checked').value;
+      const amount = parseFloat(document.getElementById('withdrawAmount').value);
+      const winBal = parseFloat(currentData.winningBalance || 0);
+      const minWithdraw = settings.minWithdraw || 20;
+
+      // Validation logic
+      if (amount < minWithdraw) return alert("Minimum withdrawal is ₹" + minWithdraw + ". Please enter a higher amount.");
+      if (amount > winBal) return alert("Insufficient winning balance! You only have ₹" + Math.floor(winBal) + " available.");
+
+      btn.disabled = true;
+      btn.textContent = "PROCESSING...";
+
+      try {
+        let withdrawDetails = {};
+        if (method === 'bank') {
+            withdrawDetails = {
+                bankName: document.getElementById('bankName').value,
+                holderName: document.getElementById('holderName').value,
+                ifsc: document.getElementById('ifscCode').value,
+                accountNumber: document.getElementById('accNumber').value
+            };
+        } else {
+            withdrawDetails = { account: document.getElementById('withdrawAccount').value };
+        }
+
+        const reqRef = ref(db, `withdrawal_request/${currentData.username}`);
+        await set(push(reqRef), {
+          amount, method, ...withdrawDetails,
+          username: currentData.username,
+          status: 'pending',
+          timestamp: Date.now()
+        });
+
+        await update(ref(db, 'users/' + currentUser.uid), {
+          winningBalance: winBal - amount
+        });
+
+        alert("Withdrawal request sent successfully!");
+        window.location.href = "wallet.html";
+      } catch (err) {
+        alert("Something went wrong!");
+        btn.disabled = false;
+        btn.textContent = "WITHDRAW NOW";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>SkillClash - Players</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body { background-color: #f3f4f6; font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen">
+  
+  <div class="max-w-3xl mx-auto w-full bg-gray-200 min-h-screen pb-10">
+    <header class="flex items-center space-x-3 bg-white p-4 shadow-sm mb-4 sticky top-0 z-40">
+      <button onclick="window.location.href='matches.html'" class="text-gray-600 text-xl"><i class="fas fa-arrow-left"></i></button>
+      <h1 class="text-lg font-semibold text-gray-800" id="playerMatchTitle">Match Players</h1>
+    </header>
+
+    <div id="playersContainer" class="space-y-3 px-4">
+      <div class="bg-white rounded-xl shadow-sm px-6 py-4 text-center">
+        <i class="fas fa-spinner fa-spin text-gray-400 text-2xl mb-2"></i>
+        <p class="text-gray-600 text-sm">Loading players...</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="firebase.js"></script>
+  <script src="app.js"></script>
+  <script type="module">
+    import { getDatabase, ref, onValue } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+    import { app } from './firebase.js';
+
+    const db = getDatabase(app);
+    const urlParams = new URLSearchParams(window.location.search);
+    const matchTitle = urlParams.get('matchTitle') || urlParams.get('title');
+    const categoryTitle = localStorage.getItem('categoryTitle') || 'Cs'; // Screenshot ke hisaab se Category 'Cs' hai
+
+    if (matchTitle) {
+      document.getElementById('playerMatchTitle').textContent = `${matchTitle} - Players`;
+      loadPlayers();
+    } else {
+      document.getElementById('playersContainer').innerHTML = `<p class="text-center text-red-500 bg-white p-4 rounded-xl">Match information not found</p>`;
+    }
+
+    function loadPlayers() {
+      // Database structure: joinedMembers -> Category -> MatchTitle -> UserID
+      const joinedRef = ref(db, `joinedMembers/${categoryTitle}/${matchTitle}`);
+      
+      onValue(joinedRef, (snapshot) => {
+        const container = document.getElementById('playersContainer');
+        if (snapshot.exists()) {
+          const members = snapshot.val();
+          
+          // Data ko map karke HTML generate karein
+          const playersHTML = Object.values(members).map((member, index) => {
+            // Database mein 'inGameName' field hai, wahi use karenge
+            const displayName = member.inGameName || member.ingamename || member.gameName || member.username || 'Unknown Player';
+            
+            return `
+              <div class="flex items-center justify-between bg-white rounded-xl shadow-sm px-6 py-4 border-l-4 border-blue-500">
+                <div class="flex items-center gap-3">
+                  <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold text-sm">
+                    ${index + 1}
+                  </div>
+                  <p class="text-gray-800 font-semibold">${displayName}</p>
+                </div>
+              </div>
+            `;
+          }).join('');
+          
+          container.innerHTML = playersHTML;
+        } else {
+          container.innerHTML = `
+            <div class="bg-white rounded-xl shadow-sm px-6 py-8 text-center">
+              <i class="fas fa-users-slash text-gray-300 text-4xl mb-3"></i>
+              <p class="text-gray-500 font-medium">No players have joined yet.</p>
+            </div>
+          `;
+        }
+      });
+    }
+  </script>
+</body>
+</html>

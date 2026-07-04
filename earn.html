@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>SkillClash - Earn</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #1f273d; color: white; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16">
+
+  <header class="bg-[#1f2437] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-40">
+    <div class="flex items-center space-x-2">
+      <div class="w-10 h-10 rounded-full overflow-hidden">
+        <img src="https://ik.imagekit.io/skb2vvwpp/file_00000000050c61fbb1dc2a9fd2ecddc4.png" class="w-full h-full object-cover">
+      </div>
+    </div>
+    <div class="text-center">
+      <p class="text-white font-extrabold text-lg leading-none">Earn & Rewards</p>
+    </div>
+    <a href="wallet.html" class="bg-white rounded-md px-3 py-1 flex items-center gap-1 text-black font-semibold text-sm">
+      <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-5 h-5">
+      <span class="total-balance">0</span>
+    </a>
+  </header>
+
+  <main class="flex-grow bg-[#22293f] px-4 pt-7 space-y-5" id="bannerContainer">
+    <div class="text-center text-gray-400 py-10">Loading Banners...</div>
+  </main>
+
+  <nav class="fixed bottom-0 left-0 w-full bg-[#1a1a1a] text-white flex justify-between items-center py-2 px-10 text-center text-xs border-t border-gray-800 z-50">
+    <a href="earn.html" class="flex flex-col items-center text-yellow-400">
+      <span class="text-2xl font-light">₹</span><span>Earn</span>
+    </a>
+    <a href="play.html" class="flex flex-col items-center text-gray-400 hover:text-white transition">
+      <i class="fas fa-gamepad text-2xl"></i><span>Play</span>
+    </a>
+    <a href="me.html" class="flex flex-col items-center text-gray-400 hover:text-white transition">
+      <i class="far fa-smile text-2xl"></i><span>Me</span>
+    </a>
+  </nav>
+
+  <script type="module">
+    import { auth, db, ref, onValue, get } from './firebase.js';
+
+    // 1. Balance Load
+    onValue(ref(db, 'users'), (snap) => {
+        const user = auth.currentUser;
+        if(user && snap.child(user.uid).exists()){
+            const data = snap.child(user.uid).val();
+            const bal = Math.floor((data.depositBalance || 0) + (data.winningBalance || 0));
+            document.querySelector('.total-balance').textContent = bal;
+        }
+    });
+
+    // 2. Dynamic Banners Load (16:9 Ratio Fixed)
+    get(ref(db, 'settings')).then((snap) => {
+      const data = snap.val();
+      const container = document.getElementById('bannerContainer');
+      container.innerHTML = ''; 
+
+      if (data) {
+        for (let i = 1; i <= 4; i++) {
+          const img = data['banner' + i];
+          const link = data['link' + i] || '#';
+          
+          if (img) {
+            // 'aspect-video' 16:9 ratio maintain karta hai
+            container.innerHTML += `
+              <a href="${link}" class="block w-full aspect-video rounded-xl overflow-hidden shadow-lg transform hover:scale-[1.02] transition">
+                <img src="${img}" class="w-full h-full object-cover">
+              </a>`;
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>

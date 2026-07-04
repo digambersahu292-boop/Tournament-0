@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>SkillClash - Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body {
+      background: linear-gradient(180deg, #1e1c3a 0%, #121124 100%);
+      color: #ffffff;
+      font-family: 'Inter', sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <div id="login-page" class="min-h-screen flex flex-col items-center justify-center p-6">
+    <div class="text-center mb-8 mt-8">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 shadow-[0_0_20px_rgba(168,85,247,0.5)] mb-4">
+        <i class="fas fa-shield-alt text-2xl text-white"></i>
+      </div>
+      <h1 class="text-3xl font-semibold mb-1">SkillClash</h1>
+      <p class="text-gray-400 text-sm">login</p>
+    </div>
+
+    <main class="w-full max-w-md bg-[#232544] rounded-2xl p-6 shadow-2xl">
+      <div class="text-center mb-6">
+        <span class="text-[#d64539] text-sm font-semibold tracking-widest uppercase flex items-center justify-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-[#d64539]"></span>
+          LOG IN
+        </span>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+            <i class="fas fa-user"></i>
+          </span>
+          <input type="email" id="email-login" placeholder="Email / Username" class="w-full py-3 pl-10 pr-4 bg-[#2f3152] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#d64539]" required />
+        </div>
+
+        <div class="relative">
+          <span class="absolute inset-y-0 left-0 flex items-center pl-4 text-gray-500">
+            <i class="fas fa-lock"></i>
+          </span>
+          <input type="password" id="password-login" placeholder="Password" class="w-full py-3 pl-10 pr-10 bg-[#2f3152] rounded-xl text-white placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-[#d64539]" required />
+          <span class="absolute inset-y-0 right-0 flex items-center pr-4 text-gray-500 cursor-pointer hover:text-gray-300">
+            <i class="fas fa-eye"></i>
+          </span>
+        </div>
+
+        <div class="text-right text-gray-400 text-sm mt-2 mb-6">
+          <a href="#" class="hover:text-white transition-colors">Forgot Password?</a>
+        </div>
+
+        <button type="submit" class="w-full bg-[#d64539] hover:bg-[#c43c30] text-white font-semibold py-3 rounded-xl transition-all duration-200 flex justify-center items-center gap-2 shadow-lg shadow-red-900/20">
+          <i class="fas fa-sign-in-alt"></i> LOGIN TO ACCOUNT
+        </button>
+        <div id="loginErrorMessage" class="text-red-500 text-center hidden mt-2"></div>
+      </form>
+
+      <p class="text-center text-gray-400 mt-8 text-sm">
+        Don't have an account? <a href="register.html" class="text-white font-semibold hover:underline">Sign Up</a>
+      </p>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+
+  <script type="module">
+    import { getAuth, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+    import { app } from './firebase.js'; 
+
+    const auth = getAuth(app);
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const email = document.getElementById('email-login').value.trim();
+      const password = document.getElementById('password-login').value.trim();
+      const errorMsg = document.getElementById('loginErrorMessage');
+
+      errorMsg.classList.add('hidden');
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+        window.location.href = "play.html";
+      } catch (error) {
+        console.error("Firebase Login Error:", error);
+        errorMsg.textContent = error.message; 
+        errorMsg.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

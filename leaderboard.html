@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1" name="viewport"/>
+  <title>SkillClash - Leaderboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>body { background-color: #0a1628; font-family: 'Inter', sans-serif; }</style>
+</head>
+<body class="min-h-screen">
+  
+  <div class="max-w-md mx-auto min-h-screen pb-10">
+    <header class="flex items-center bg-[#0a1628] p-4 space-x-3 sticky top-0 z-40 shadow-md">
+      <button onclick="window.location.href='matches.html'" class="text-white text-2xl"><i class="fas fa-arrow-left"></i></button>
+      <h1 class="text-white font-semibold text-lg">Leaderboard</h1>
+    </header>
+    
+    <div class="px-4 mb-6 mt-2">
+      <div class="flex space-x-3">
+        <button id="weeklyTab" class="flex-1 bg-green-500 text-white font-bold py-3 rounded-xl transition">Weekly</button>
+        <button id="monthlyTab" class="flex-1 bg-[#1e2d4a] text-gray-400 font-bold py-3 rounded-xl transition">Monthly</button>
+      </div>
+    </div>
+
+    <div class="mx-4 mb-3 bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl px-4 py-3 flex justify-between items-center text-white font-bold shadow-lg text-xs uppercase tracking-wider">
+      <span class="w-1/4 text-center">Rank</span>
+      <span class="w-1/2 text-left pl-4">Player</span>
+      <span class="w-1/4 text-right">Winnings</span>
+    </div>
+
+    <div id="leaderboardList" class="px-4 space-y-3">
+      <div class="text-center py-10 text-white"><i class="fas fa-spinner fa-spin text-3xl"></i></div>
+    </div>
+  </div>
+
+  <script type="module" src="firebase.js"></script>
+  <script type="module">
+    import { getDatabase, ref, get } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js';
+    import { app } from './firebase.js';
+
+    const db = getDatabase(app);
+
+    // Tab Switching Logic
+    document.getElementById('weeklyTab').addEventListener('click', function() {
+        this.className = 'flex-1 bg-green-500 text-white font-bold py-3 rounded-xl transition';
+        document.getElementById('monthlyTab').className = 'flex-1 bg-[#1e2d4a] text-gray-400 font-bold py-3 rounded-xl transition';
+        loadLeaderboard();
+    });
+
+    document.getElementById('monthlyTab').addEventListener('click', function() {
+        this.className = 'flex-1 bg-green-500 text-white font-bold py-3 rounded-xl transition';
+        document.getElementById('weeklyTab').className = 'flex-1 bg-[#1e2d4a] text-gray-400 font-bold py-3 rounded-xl transition';
+        loadLeaderboard();
+    });
+
+    async function loadLeaderboard() {
+      const list = document.getElementById('leaderboardList');
+      list.innerHTML = '<div class="text-center py-10 text-white"><i class="fas fa-spinner fa-spin text-3xl"></i></div>';
+      
+      try {
+        const snap = await get(ref(db, 'joinedMembers'));
+        if (snap.exists()) {
+          const members = snap.val();
+          const stats = new Map();
+
+          // Database structure: joinedMembers -> Category -> Match -> UserID
+          for (const category in members) {
+            for (const match in members[category]) {
+              for (const userId in members[category][match]) {
+                const p = members[category][match][userId];
+                
+                // Screenshot ke hisaab se 'inGameName' key use ki hai
+                const name = p.inGameName || p.ingamename || p.gameName || p.username || 'Unknown';
+                const win = parseInt(p.winning || 0);
+                
+                if (win > 0) {
+                  if (stats.has(name)) {
+                    stats.get(name).winning += win;
+                  } else {
+                    stats.set(name, { winning: win });
+                  }
+                }
+              }
+            }
+          }
+
+          const sorted = Array.from(stats.entries())
+            .sort((a, b) => b[1].winning - a[1].winning);
+          
+          if (sorted.length > 0) {
+            list.innerHTML = sorted.map((player, i) => {
+              let rankStyle = "text-gray-300";
+              if (i === 0) rankStyle = "text-yellow-400"; // Gold
+              if (i === 1) rankStyle = "text-gray-300";    // Silver
+              if (i === 2) rankStyle = "text-amber-600";   // Bronze
+              
+              return `
+                <div class="bg-[#1e2d4a] rounded-xl px-4 py-3 flex justify-between items-center text-white shadow-md border border-gray-700">
+                  <span class="w-1/4 text-center font-bold text-lg ${rankStyle}">#${i + 1}</span>
+                  <span class="w-1/2 text-left pl-4 font-semibold truncate">${player[0]}</span>
+                  <div class="w-1/4 flex justify-end items-center gap-1 font-bold text-green-400">
+                    <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-4 h-4"> ${player[1].winning}
+                  </div>
+                </div>
+              `;
+            }).join('');
+          } else {
+            list.innerHTML = '<div class="text-center py-10 text-gray-500"><i class="fas fa-trophy text-4xl mb-3"></i><p>No winners yet</p></div>';
+          }
+        } else {
+          list.innerHTML = '<div class="text-center py-10 text-gray-500"><p>No data available</p></div>';
+        }
+      } catch (err) {
+        console.error(err);
+        list.innerHTML = '<div class="text-center py-10 text-red-500"><p>Error loading leaderboard</p></div>';
+      }
+    }
+
+    loadLeaderboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#f97316">
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Aventra - Wallet & VIP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" rel="stylesheet"/>
+  <style>
+    body { background-color: #0f172a; font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    .neon-glow { box-shadow: 0 0 20px rgba(139, 92, 246, 0.3); }
+    .active-tab { border-bottom: 2px solid #8b5cf6; color: #8b5cf6; }
+  </style>
+</head>
+<body class="min-h-screen text-white pb-20">
+
+  <div class="max-w-md mx-auto">
+    <!-- Header -->
+    <div class="flex items-center justify-between px-4 py-5">
+      <button onclick="window.location.href='play.html'" class="text-xl"><i class="fas fa-arrow-left"></i></button>
+      <h1 class="font-bold text-lg tracking-wide">MY WALLET</h1>
+      <div class="w-8"></div> 
+    </div>
+
+    <!-- Main Balance Card -->
+    <div class="mx-4 mb-6 bg-gradient-to-br from-indigo-900 to-purple-900 rounded-3xl p-6 neon-glow relative overflow-hidden">
+      <p class="text-indigo-200 text-xs uppercase tracking-widest">Total Balance</p>
+      <div class="flex items-center space-x-2 text-4xl font-black my-2">
+        <img src="https://i.ibb.co/DDG2p5Xc/15665-removebg-preview.png" class="w-8 h-8">
+        <span id="totalBalance">0</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mt-6">
+        <div class="bg-white/10 rounded-xl p-2 text-center">
+          <p class="text-[10px] text-indigo-300">Winning</p>
+          <p class="font-bold text-green-400" id="winBalance">0</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2 text-center">
+          <p class="text-[10px] text-indigo-300">Deposit</p>
+          <p class="font-bold text-blue-300" id="depositBalance">0</p>
+        </div>
+        <div class="bg-white/10 rounded-xl p-2 text-center">
+          <p class="text-[10px] text-indigo-300">Bonus</p>
+          <p class="font-bold text-yellow-400" id="bonusBalance">0</p>
+        </div>
+      </div>
+
+      <div class="flex gap-3 mt-6">
+        <button onclick="window.location.href='add-money.html'" class="flex-1 bg-white text-indigo-900 py-3 rounded-xl font-bold text-sm">ADD MONEY</button>
+        <button onclick="window.location.href='withdraw.html'" class="flex-1 bg-purple-500 text-white py-3 rounded-xl font-bold text-sm">WITHDRAW</button>
+      </div>
+    </div>
+
+    <!-- VIP Status Section (Now Based on Kills) -->
+    <div class="px-4 mb-6">
+      <div class="glass rounded-2xl p-4 w-full relative overflow-hidden">
+        <div class="flex items-center justify-between">
+           <div class="flex items-center gap-4">
+              <i class="fas fa-skull text-2xl text-red-500 drop-shadow-[0_0_8px_rgba(239,68,68,0.8)]"></i>
+              <div>
+                <p class="text-[10px] text-gray-400 uppercase tracking-widest">Rank (By Kills)</p>
+                <p id="vipLevel" class="font-bold text-sm uppercase">Loading...</p>
+              </div>
+           </div>
+           <div class="text-[10px] text-gray-500 bg-white/10 px-2 py-1 rounded-full"><i class="fas fa-fire text-orange-500"></i> ACTIVE</div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-700 h-2 rounded-full mt-3 overflow-hidden">
+            <div id="vip-progress-bar" class="h-full bg-red-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p id="vip-next-text" class="text-[10px] text-gray-400 mt-1 text-right font-medium">0 Kills</p>
+      </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="px-4 grid grid-cols-4 gap-2 mb-6">
+      <div class="text-center glass p-2 rounded-xl">
+        <i class="fas fa-trophy text-purple-400 mb-1"></i>
+        <div class="text-[10px] text-gray-400">Won</div>
+      </div>
+      <div class="text-center glass p-2 rounded-xl">
+        <i class="fas fa-gamepad text-blue-400 mb-1"></i>
+        <div class="text-[10px] text-gray-400">Played</div>
+      </div>
+      <div class="text-center glass p-2 rounded-xl">
+        <i class="fas fa-arrow-down text-green-400 mb-1"></i>
+        <div class="text-[10px] text-gray-400">Dep</div>
+      </div>
+      <div class="text-center glass p-2 rounded-xl">
+        <i class="fas fa-arrow-up text-red-400 mb-1"></i>
+        <div class="text-[10px] text-gray-400">With</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="px-4 mb-4 flex border-b border-gray-800">
+      <button onclick="switchTab('deposit')" id="tab-deposit" class="flex-1 pb-2 font-semibold text-sm text-gray-400 active-tab">Deposit</button>
+      <button onclick="switchTab('withdraw')" id="tab-withdraw" class="flex-1 pb-2 font-semibold text-sm text-gray-400">Withdraw</button>
+      <button onclick="switchTab('tracking')" id="tab-tracking" class="flex-1 pb-2 font-semibold text-sm text-gray-400">Tracking</button>
+    </div>
+
+    <!-- History List -->
+    <div id="historyList" class="px-4 space-y-3 pb-10"></div>
+  </div>
+
+  <script type="module" src="firebase.js"></script>
+  <script type="module">
+    import { auth, db, ref, get, onAuthStateChanged } from './firebase.js';
+
+    let currentUsername = null;
+    let currentTab = 'deposit';
+
+    function calculateVIP(kills) {
+      const badge = document.getElementById('vipLevel');
+      const progressBar = document.getElementById('vip-progress-bar');
+      const progressText = document.getElementById('vip-next-text');
+      
+      let level = 'BRONZE';
+      let progress = 0;
+      let text = '';
+      let colorClass = 'text-orange-400';
+
+      // Kills based tier logic
+      if (kills < 100) {
+        level = 'BRONZE';
+        progress = (kills / 100) * 100;
+        text = `${kills} / 100 Kills for Silver`;
+        colorClass = 'text-orange-400';
+      } else if (kills < 300) {
+        level = 'SILVER';
+        progress = ((kills - 100) / 200) * 100; 
+        text = `${kills} / 300 Kills for Platinum`;
+        colorClass = 'text-gray-300';
+      } else if (kills < 500) {
+        level = 'PLATINUM';
+        progress = ((kills - 300) / 200) * 100; 
+        text = `${kills} / 500 Kills for Diamond`;
+        colorClass = 'text-teal-300';
+      } else {
+        level = 'DIAMOND';
+        progress = 100;
+        text = `${kills} Kills - Max Rank!`;
+        colorClass = 'text-cyan-400';
+      }
+
+      badge.innerText = level;
+      badge.className = `font-bold text-sm uppercase ${colorClass}`;
+      progressBar.style.width = `${progress}%`;
+      progressText.innerText = text;
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        get(ref(db, 'users/' + user.uid)).then(snap => {
+          if (snap.exists()) {
+            const data = snap.val();
+            currentUsername = data.username;
+            
+            const winBal = Math.floor(data.winningBalance || 0);
+            const totalKills = data.kills || 0; // Fetching kills directly from user profile
+            
+            document.getElementById('totalBalance').textContent = Math.floor((data.depositBalance || 0) + winBal);
+            document.getElementById('winBalance').textContent = winBal;
+            document.getElementById('depositBalance').textContent = Math.floor(data.depositBalance || 0);
+            document.getElementById('bonusBalance').textContent = Math.floor(data.bonusBalance || 0);
+            
+            // Calling VIP rank using Kills instead of winning balance
+            calculateVIP(totalKills);
+            loadHistory();
+          }
+        });
+      }
+    });
+
+    window.switchTab = function(tab) {
+      currentTab = tab;
+      document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.remove('active-tab'));
+      document.getElementById('tab-' + tab).classList.add('active-tab');
+      loadHistory();
+    };
+
+    function loadHistory() {
+      const historyList = document.getElementById('historyList');
+      historyList.innerHTML = '<div class="text-center py-8 text-gray-500"><i class="fas fa-spinner fa-spin"></i></div>';
+
+      let path = '';
+      if (currentTab === 'deposit') path = `deposit_request/${currentUsername}`;
+      else if (currentTab === 'withdraw') path = `withdrawal_request/${currentUsername}`;
+      else path = `game_history/${currentUsername}`; 
+      
+      get(ref(db, path)).then(snapshot => {
+        historyList.innerHTML = '';
+        if (snapshot.exists()) {
+          snapshot.forEach(child => {
+            const tx = child.val();
+            historyList.innerHTML += `<div class="glass rounded-xl p-4 flex justify-between items-center">
+                <div><p class="font-bold text-sm">${tx.gameName || (currentTab === 'deposit' ? 'Deposit' : 'Withdraw')}</p>
+                <p class="text-[10px] text-gray-400">${tx.date || 'Today'}</p></div>
+                <p class="font-bold ${currentTab === 'deposit' ? 'text-green-400' : 'text-red-400'}">₹${tx.amount}</p>
+            </div>`;
+          });
+        } else {
+          historyList.innerHTML = `<div class="text-center py-10 text-gray-500">No data found</div>`;
+        }
+      });
+    }
+  </script>
+</body>
+</html>
